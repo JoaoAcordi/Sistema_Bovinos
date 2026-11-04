@@ -2,7 +2,7 @@
 
 API REST para controle do rebanho de uma fazenda de gado de corte por meio do microchip de cada boi: cadastro dos animais, pesagens, troca de piquete e baixa (venda, abate ou morte). Feita para o gestor da fazenda e para o peão de campo que registra o dia a dia do rebanho.
 
-Projeto Final da disciplina de Backend (Engenharia de Software, SATC).
+Projeto Final da disciplina de Backend (Engenharia de Software - SATC).
 
 ## Índice
 
