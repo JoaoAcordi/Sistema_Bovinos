@@ -13,6 +13,7 @@ Projeto Final da disciplina de Backend (Engenharia de Software - SATC).
 - [Entidades](#entidades)
 - [Rotas](#rotas)
 - [Como executar](#como-executar)
+- [Carta sorteada — C3: Segundo Cérebro](#carta-sorteada--c3-segundo-cérebro)
 - [Situação do projeto](#situação-do-projeto)
 - [Documentação](#documentação)
 
@@ -56,9 +57,10 @@ O BoiChip adota o microchip como identidade única de cada animal, centralizando
 |---|---|
 | Linguagem | Java 17 |
 | Framework | Spring Boot 3.5 (Web, Validation, Data JPA) |
-| Banco de dados | PostgreSQL 16 (Docker) / H2 (perfil local) |
+| Banco de dados | PostgreSQL 16 (Docker) |
 | Migrations | Flyway |
 | Documentação da API | springdoc-openapi (Swagger UI) |
+| IA / Segundo Cérebro | Antigravity (Google DeepMind) com MCP server |
 
 ## Arquitetura
 
@@ -105,14 +107,19 @@ docker compose up -d          # Sobe o banco PostgreSQL na porta 5437
 .\mvnw.cmd spring-boot:run    # Executa a aplicação Spring Boot
 ```
 
-### Sem Docker (usando perfil local H2 em memória):
-```bash
-.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local
-```
-
 ### Endereços:
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+## Carta sorteada — C3: Segundo Cérebro
+
+**Carta sorteada:** C3 — Segundo Cérebro (Aula 14, MCP e IA)
+
+### O que a carta exige
+
+A carta C3 exige que o projeto utilize uma IA com acesso ao código-fonte via **MCP server** (*Model Context Protocol*), tornando o agente de IA capaz de ler, analisar e modificar o projeto diretamente — funcionando como um "segundo cérebro" do time durante o desenvolvimento.
+
+### Como implementamos
 
 ## Situação do projeto
 
@@ -121,6 +128,7 @@ docker compose up -d          # Sobe o banco PostgreSQL na porta 5437
 | Desenho | Completo: modelo em `docs/modelo-de-dominio.md` e contrato em `docs/contrato-da-api.md` |
 | Estrutura | 4 entidades completas (Migration, Model, Repository, DTOs, Mapper, Service, Controller) |
 | API e regras | 100% implementada e testada (R1, R2, R3 e R4 ativas com testes automatizados) |
+| Carta C3 |
 
 ## Documentação
 
