@@ -60,7 +60,8 @@ O BoiChip adota o microchip como identidade única de cada animal, centralizando
 | Banco de dados | PostgreSQL 16 (Docker) |
 | Migrations | Flyway |
 | Documentação da API | springdoc-openapi (Swagger UI) |
-| IA / Segundo Cérebro | Antigravity (Google DeepMind) com MCP server |
+| Servidor MCP | Spring AI `1.1.8` (`spring-ai-starter-mcp-server-webmvc`, Streamable HTTP) |
+| Agente de IA | `boichip-agente` com Spring AI + Ollama (`llama3.2:3b`) e cliente MCP |
 
 ## Arquitetura
 
@@ -177,7 +178,52 @@ O agente identifica a necessidade de consulta, aciona a ferramenta `buscar_boi_p
 - Modelo llama3.2:3b
 - PostgreSQL / H2
 
+=======
+### Como implementamos
 
+#### 1. Servidor MCP no BoiChip (`template-projeto-final`)
+* Adicionado o `spring-ai-bom` (`1.1.8`) e a dependência `spring-ai-starter-mcp-server-webmvc` no [`template-projeto-final/pom.xml`](template-projeto-final/pom.xml).
+* Configurado o servidor MCP nos arquivos [`application.properties`](template-projeto-final/src/main/resources/application.properties) e [`application-local.properties`](template-projeto-final/src/main/resources/application-local.properties) utilizando o protocolo **Streamable HTTP**:
+  * `spring.ai.mcp.server.enabled=true`
+  * `spring.ai.mcp.server.name=boichip-mcp` (`version=1.0.0`, `type=SYNC`)
+  * `spring.ai.mcp.server.protocol=STREAMABLE`
+  * `spring.ai.mcp.server.streamable-http.mcp-endpoint=/mcp`
+* Criado o pacote `api.mcp` para isolar e expor as ferramentas MCP da aplicação.
+
+#### 2. Ferramentas MCP criadas (`BoiMcpTools`)
+* Implementada a classe [`BoiMcpTools.java`](template-projeto-final/src/main/java/api/mcp/BoiMcpTools.java) (`@Component`) com as anotações `@McpTool` e `@McpToolParam`, expondo duas ferramentas:
+  * `listar_bois_ativos`: consulta os bois com status `ATIVO` via `boiService.listar(StatusBoi.ATIVO, null)`.
+  * `buscar_boi_por_microchip`: localiza um animal pelo código do microchip via `boiService.buscarPorMicrochip(microchip)`.
+* Ambas as ferramentas reutilizam diretamente o `BoiService`, mantendo as regras de negócio centralizadas e sem duplicação.
+
+#### 3. Validação do servidor MCP
+* Compilação e testes automatizados do `template-projeto-final` validados com `.\mvnw.cmd test` (`BoiChipIntegrationTest` com perfil `local` em H2), confirmando `McpServerAutoConfiguration : Registered tools: 2`.
+* Ferramentas validadas também via **MCP Inspector** conectado ao servidor na porta `8080` (com cadastro e consulta de piquete e boi em H2 local).
+
+#### 4. Agente de IA local (`boichip-agente` + Ollama)
+* Configurado o **Ollama** localmente com o modelo **`llama3.2:3b`** (`http://localhost:11434`), sem necessidade de chave de API externa.
+* Criado o projeto separado [`boichip-agente`](boichip-agente) (Spring Boot `3.5.16` + Spring AI `1.1.8`, `spring-ai-starter-model-ollama` e `spring-ai-starter-mcp-client`):
+  * [`AgenteApplication.java`](boichip-agente/src/main/java/api/AgenteApplication.java): ponto de entrada da aplicação na porta `8081`.
+  * [`AgenteConfig.java`](boichip-agente/src/main/java/api/AgenteConfig.java): define o bean `ChatClient` com `.defaultToolCallbacks(ferramentasMcp)` usando `SyncMcpToolCallbackProvider`.
+  * [`AgenteController.java`](boichip-agente/src/main/java/api/AgenteController.java): expõe o endpoint `POST /agente/perguntar` (recebendo `{"mensagem": "..."}` e devolvendo `{"resposta": "..."}`), com prompt de sistema em português instruindo o modelo a usar `listar_bois_ativos` e `buscar_boi_por_microchip` sem inventar dados.
+  * [`application.properties`](boichip-agente/src/main/resources/application.properties): configura o Ollama (`llama3.2:3b`) e o cliente MCP (`SYNC`, `STREAMABLE HTTP`) apontando para `http://localhost:8080/mcp`.
+* Compilação e empacotamento do `boichip-agente` validados com `..\template-projeto-final\mvnw.cmd -f pom.xml -DskipTests compile` e `package` (`BUILD SUCCESS`).
+
+#### 5. Como executar a integração completa (IA + MCP)
+1. Subir o Ollama e garantir o modelo baixado (`ollama list` com `llama3.2:3b`).
+2. Subir o servidor BoiChip na porta `8080` (em `template-projeto-final`):
+   ```powershell
+   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
+   ```
+3. Em outro terminal, subir o agente na porta `8081` (em `boichip-agente`):
+   ```powershell
+   ..\template-projeto-final\mvnw.cmd -f pom.xml spring-boot:run
+   ```
+4. Enviar perguntas em linguagem natural para `POST http://localhost:8081/agente/perguntar`.
+
+#### 6. Próxima etapa
+* Realizar o teste integrado de ponta a ponta em execução (`POST /agente/perguntar` → `llama3.2:3b` no Ollama → chamadas às ferramentas MCP em `http://localhost:8080/mcp`).
+  
 ## Situação do projeto
 
 | Parte | Situação |
@@ -186,6 +232,8 @@ O agente identifica a necessidade de consulta, aciona a ferramenta `buscar_boi_p
 | Estrutura | 4 entidades completas (Migration, Model, Repository, DTOs, Mapper, Service, Controller) |
 | API e regras | 100% implementada e testada (R1, R2, R3 e R4 ativas com testes automatizados) |
 | Carta C3 | Servidor MCP implementado e validado com MCP Inspector; agente de IA integrado ao Ollama (`llama3.2:3b`), com consulta de bois por microchip testada. |
+| Carta C3 | Servidor MCP (`BoiMcpTools`, Streamable HTTP em `/mcp`) e agente `boichip-agente` (Ollama `llama3.2:3b` + cliente MCP) implementados e compilando; pendente apenas teste ponta a ponta em execução|
+
 ## Documentação
 
 - [Modelo de domínio](docs/modelo-de-dominio.md)
