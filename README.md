@@ -113,43 +113,70 @@ docker compose up -d          # Sobe o banco PostgreSQL na porta 5437
 
 ## Carta sorteada — C3: Segundo Cérebro
 
-**Carta sorteada:** C3 — Segundo Cérebro (Aula 14, MCP e IA)
+**Carta sorteada:** C3 — Segundo Cérebro (Aula 14, MCP e IA).
 
-### O que a carta exige
+### Implementação
 
-A carta C3 exige que o projeto utilize uma IA com acesso ao contexto e às operações do sistema via **MCP server** (*Model Context Protocol*), tornando o agente de IA capaz de consultar, analisar e apoiar o time durante o desenvolvimento e a operação — funcionando como um "segundo cérebro" do projeto.
+A integração utiliza o Model Context Protocol (MCP) para permitir que um agente de IA consulte informações do sistema BoiChip.
 
-### Como vamos implementar
+### 1. Servidor MCP
 
-#### 1. Configuração do servidor MCP no BoiChip
-* Adicionar as dependências do **Spring AI** no `pom.xml`.
-* Configurar o servidor MCP na aplicação **Spring Boot** utilizando o protocolo **Streamable HTTP**.
-* Estruturar o pacote `api.mcp` para isolar e expor as capacidades do sistema via MCP.
+O servidor MCP foi integrado à aplicação principal utilizando Spring AI e o protocolo Streamable HTTP.
 
-#### 2. Criação das ferramentas MCP
-* Implementar a classe `BoiMcpTools.java` expondo as ferramentas:
-  * `listar_bois_ativos`: consulta os bois com status ativo no sistema.
-  * `buscar_boi_por_microchip`: localiza um animal a partir do código do microchip.
-* Reutilizar os métodos já existentes no `BoiService`, mantendo as regras de negócio centralizadas e sem duplicação.
+A classe `BoiMcpTools.java`, localizada no pacote `api.mcp`, disponibiliza duas ferramentas:
 
-#### 3. Validação local com H2 e MCP Inspector
-* Subir o servidor **BoiChip** localmente na porta `8080` com o banco **H2**, sem exigir Docker nessa etapa de teste.
-* Conectar o servidor ao **MCP Inspector** para validar que `listar_bois_ativos` e `buscar_boi_por_microchip` são listadas e executadas corretamente.
-* Cadastrar um piquete e um boi de teste e acionar as ferramentas para conferir o retorno dos dados.
+- `listar_bois_ativos`: lista os bois com status ATIVO.
+- `buscar_boi_por_microchip`: busca um animal pelo código do microchip.
 
-#### 4. Integração com IA local via Ollama e `boichip-agente`
-* Configurar o **Ollama** localmente com o modelo **`llama3.2:3b`**, evitando custos com chaves de API externas.
-* Desenvolver o projeto separado **`boichip-agente`** com **Spring Boot** e **Spring AI** para conectar o modelo local ao servidor MCP do BoiChip.
-* Montar a base do agente contemplando:
-  * Configuração inicial da aplicação.
-  * Configuração do cliente de IA e registro das ferramentas MCP.
-  * Exposição de um endpoint para receber perguntas.
-  * Configuração da comunicação entre o agente, o Ollama e o servidor BoiChip.
+As ferramentas reutilizam os métodos existentes em `BoiService`, mantendo as regras de negócio centralizadas.
 
-#### 5. Próximos passos de execução
-* Concluir os ajustes pendentes da integração no **`boichip-agente`**.
-* Validar a compilação do projeto do agente.
-* Testar o fluxo completo de ponta a ponta (endpoint do agente → `llama3.2:3b` no Ollama → ferramentas MCP no BoiChip).
+### 2. Agente de IA
+
+Foi desenvolvido um projeto separado, chamado `boichip-agente`, utilizando Spring Boot e Spring AI.
+
+O agente utiliza o Ollama com o modelo `llama3.2:3b` e conecta-se ao servidor MCP do BoiChip por Streamable HTTP.
+
+O projeto possui:
+- Configuração do cliente MCP.
+- Integração com o modelo local do Ollama.
+- Registro automático das ferramentas disponibilizadas pelo servidor.
+- Endpoint REST para receber perguntas e retornar respostas da IA.
+
+### 3. Endereços e comunicação
+
+| Componente | Endereço |
+|---|---|
+| API principal BoiChip | `http://localhost:8080` |
+| Servidor MCP | `http://localhost:8080/mcp` |
+| Agente de IA | `http://localhost:8081` |
+| Endpoint de perguntas | `POST /agente/perguntar` |
+| Ollama | `http://localhost:11434` |
+
+### 4. Exemplo de utilização
+
+O agente recebe perguntas em linguagem natural e utiliza as ferramentas MCP para consultar os dados reais do sistema.
+
+Exemplo de requisição:
+
+```json
+{
+  "mensagem": "Busque o boi com microchip 900000000"
+}
+```
+
+O agente identifica a necessidade de consulta, aciona a ferramenta `buscar_boi_por_microchip` e apresenta as informações retornadas pelo BoiChip.
+
+### 5. Tecnologias utilizadas
+
+- Java 17
+- Spring Boot
+- Spring AI
+- Model Context Protocol (MCP)
+- Streamable HTTP
+- Ollama
+- Modelo llama3.2:3b
+- PostgreSQL / H2
+
 
 ## Situação do projeto
 
@@ -158,8 +185,7 @@ A carta C3 exige que o projeto utilize uma IA com acesso ao contexto e às opera
 | Desenho | Completo: modelo em `docs/modelo-de-dominio.md` e contrato em `docs/contrato-da-api.md` |
 | Estrutura | 4 entidades completas (Migration, Model, Repository, DTOs, Mapper, Service, Controller) |
 | API e regras | 100% implementada e testada (R1, R2, R3 e R4 ativas com testes automatizados) |
-| Carta C3 | Servidor MCP (`api.mcp`, `BoiMcpTools`) validado no MCP Inspector com H2; integração com Ollama (`llama3.2:3b`) via `boichip-agente` em desenvolvimento (aguardando validação de compilação e testes ponta a ponta) |
-
+| Carta C3 | Servidor MCP implementado e validado com MCP Inspector; agente de IA integrado ao Ollama (`llama3.2:3b`), com consulta de bois por microchip testada. |
 ## Documentação
 
 - [Modelo de domínio](docs/modelo-de-dominio.md)

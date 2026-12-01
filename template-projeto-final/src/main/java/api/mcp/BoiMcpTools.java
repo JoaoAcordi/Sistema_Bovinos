@@ -3,8 +3,8 @@ package api.mcp;
 
 import java.util.List;
 
-import org.springaicommunity.mcp.annotation.McpTool;
-import org.springaicommunity.mcp.annotation.McpToolParam;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 import api.dto.BoiResponseDTO;
@@ -30,14 +30,15 @@ public class BoiMcpTools {
 
     @McpTool(
         name = "buscar_boi_por_microchip",
-        description = "Busca um boi pelo código do microchip."
+        description = "Busca um boi pelo cÃ³digo do microchip."
     )
     public BoiResponseDTO buscarBoiPorMicrochip(
         @McpToolParam(
-            description = "Código do microchip do boi",
+            description = "CÃ³digo do microchip do boi",
             required = true
         ) String microchip
     ) {
         return boiService.buscarPorMicrochip(microchip);
     }
 }
+
