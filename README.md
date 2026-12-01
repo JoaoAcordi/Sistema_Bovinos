@@ -117,9 +117,39 @@ docker compose up -d          # Sobe o banco PostgreSQL na porta 5437
 
 ### O que a carta exige
 
-A carta C3 exige que o projeto utilize uma IA com acesso ao código-fonte via **MCP server** (*Model Context Protocol*), tornando o agente de IA capaz de ler, analisar e modificar o projeto diretamente — funcionando como um "segundo cérebro" do time durante o desenvolvimento.
+A carta C3 exige que o projeto utilize uma IA com acesso ao contexto e às operações do sistema via **MCP server** (*Model Context Protocol*), tornando o agente de IA capaz de consultar, analisar e apoiar o time durante o desenvolvimento e a operação — funcionando como um "segundo cérebro" do projeto.
 
-### Como implementamos
+### Como vamos implementar
+
+#### 1. Configuração do servidor MCP no BoiChip
+* Adicionar as dependências do **Spring AI** no `pom.xml`.
+* Configurar o servidor MCP na aplicação **Spring Boot** utilizando o protocolo **Streamable HTTP**.
+* Estruturar o pacote `api.mcp` para isolar e expor as capacidades do sistema via MCP.
+
+#### 2. Criação das ferramentas MCP
+* Implementar a classe `BoiMcpTools.java` expondo as ferramentas:
+  * `listar_bois_ativos`: consulta os bois com status ativo no sistema.
+  * `buscar_boi_por_microchip`: localiza um animal a partir do código do microchip.
+* Reutilizar os métodos já existentes no `BoiService`, mantendo as regras de negócio centralizadas e sem duplicação.
+
+#### 3. Validação local com H2 e MCP Inspector
+* Subir o servidor **BoiChip** localmente na porta `8080` com o banco **H2**, sem exigir Docker nessa etapa de teste.
+* Conectar o servidor ao **MCP Inspector** para validar que `listar_bois_ativos` e `buscar_boi_por_microchip` são listadas e executadas corretamente.
+* Cadastrar um piquete e um boi de teste e acionar as ferramentas para conferir o retorno dos dados.
+
+#### 4. Integração com IA local via Ollama e `boichip-agente`
+* Configurar o **Ollama** localmente com o modelo **`llama3.2:3b`**, evitando custos com chaves de API externas.
+* Desenvolver o projeto separado **`boichip-agente`** com **Spring Boot** e **Spring AI** para conectar o modelo local ao servidor MCP do BoiChip.
+* Montar a base do agente contemplando:
+  * Configuração inicial da aplicação.
+  * Configuração do cliente de IA e registro das ferramentas MCP.
+  * Exposição de um endpoint para receber perguntas.
+  * Configuração da comunicação entre o agente, o Ollama e o servidor BoiChip.
+
+#### 5. Próximos passos de execução
+* Concluir os ajustes pendentes da integração no **`boichip-agente`**.
+* Validar a compilação do projeto do agente.
+* Testar o fluxo completo de ponta a ponta (endpoint do agente → `llama3.2:3b` no Ollama → ferramentas MCP no BoiChip).
 
 ## Situação do projeto
 
