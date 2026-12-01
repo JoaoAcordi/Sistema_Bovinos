@@ -158,7 +158,7 @@ A carta C3 exige que o projeto utilize uma IA com acesso ao contexto e às opera
 | Desenho | Completo: modelo em `docs/modelo-de-dominio.md` e contrato em `docs/contrato-da-api.md` |
 | Estrutura | 4 entidades completas (Migration, Model, Repository, DTOs, Mapper, Service, Controller) |
 | API e regras | 100% implementada e testada (R1, R2, R3 e R4 ativas com testes automatizados) |
-| Carta C3 |
+| Carta C3 | Servidor MCP (`api.mcp`, `BoiMcpTools`) validado no MCP Inspector com H2; integração com Ollama (`llama3.2:3b`) via `boichip-agente` em desenvolvimento (aguardando validação de compilação e testes ponta a ponta) |
 
 ## Documentação
 
